@@ -2,11 +2,9 @@ import { createContext } from "react";
 
 const CurrentTemperatureUnitContext = createContext();
 
-export const CurrentUserContext = ({ currentUser }) => {
+export const currentTemperatureUnit = ({ currentTemperatureUnit }) => {
   return (
-    <CurrentTemperatureUnitContext.Provider value={currentUser}>
-      <div className="page">
-      </div>
+    <CurrentTemperatureUnitContext.Provider value={currentTemperatureUnit}>
     </CurrentTemperatureUnitContext.Provider>
   );
 };
