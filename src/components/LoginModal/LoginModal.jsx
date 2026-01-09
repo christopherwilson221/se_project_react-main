@@ -1,9 +1,8 @@
 import "./LoginModal.css";
 import ModalWithForm from "../ModalWithForm/ModalWithForm";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 
-const Login = ({
+const LoginModal = ({
     isOpen,
     onClose,
     onSignUpClick,
@@ -87,4 +86,4 @@ const Login = ({
     );
 };
 
-export default Login;
+export default LoginModal;

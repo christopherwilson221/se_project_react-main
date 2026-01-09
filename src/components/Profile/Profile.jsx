@@ -2,7 +2,7 @@ import Sidebar from '../SideBar/SideBar';
 import ClothesSection from '../ClothesSection/ClothesSection';
 import './Profile.css';
 
-function Profile({ onCardClick, clothingItem, handleAddClick, onLogoutClick, OnEditClick, onClose, onCardLike }) {
+function Profile({  onCardClick, clothingItem, handleAddClick, onLogoutClick, OnEditClick, onClose, onCardLike }) {
   return (
     <div className="profile">
       <section className="profile__sidebar">

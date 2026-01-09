@@ -1,23 +1,32 @@
+import React, { useEffect, useState } from "react";
+import { Route, Routes, useNavigate } from "react-router-dom";
+import CurrentUserContext from "../../contexts/CurrentUserContext";
+import { getWeather, filterWeatherData } from "../../utils/weatherApi";
+import { coordinates, APIkey } from "../../utils/constants";
+import CurrentTemperatureUnitContext from "../../context/CurrentTemperatureUnit";
+
 import "./App.css";
 import Header from "../Header/Header.jsx";
-import Main from "../Main/Main.jsx";
-import Footer from "../Footer/Footer.jsx";
-import ItemModal from "../ItemModal/ItemModal.jsx";
-import AddItemModal from "../AddItemModal/AddItemModal.jsx";
+import Main from "../Main/Main";
+import Profile from "../Profile/Profile";
+import Footer from "../Footer/Footer";
+
+import ItemModal from "../ItemModal/ItemModal";
+import AddItemModal from "../AddItemModal/AddItemModal";
 import RegisterModal from "../RegisterModal/RegisterModal.jsx";
 import LoginModal from "../LoginModal/LoginModal.jsx";
 import EditProfileModal from "../EditProfileModal/EditProfileModal.jsx";
-import Profile from "../Profile/Profile.jsx";
-import React, { useEffect, useState } from "react";
-import { coordinates, APIkey } from "../../utils/constants.js";
-import { getWeather, filterWeatherData } from "../../utils/weatherApi.js";
-import CurrentTemperatureUnitContext from "../../contexts/currentTemperatureUnit.jsx";
-import CurrentUserContext from "../../contexts/CurrentUserContext.jsx";
-import AddItemModal from "../AddItemModal/AddItemModal.jsx";
-import { Routes, Route, useNavigate } from "react-router-dom";
-import { getItems, addItem, deleteItem, addCardLike, removeCardLike, editUser } from "../../utils/api.js";
-import ProtectedRoute from "../ProtectedRoute.jsx";
-import { getToken, removeToken, setToken } from "../../utils/auth.js";
+import ProtectedRoute from "../ProtectedRoute/ProtectedRoute";
+
+import {
+  editUser,
+  removeCardLike,
+  addCardLike,
+  deleteItems,
+  addItems,
+  getItems,
+} from "../../utils/api";
+import { registerUser, loginUser, verifyToken } from "../../utils/auth.js";
 
 function App() {
   const [weatherData, setWeatherData] = useState({
@@ -31,174 +40,258 @@ function App() {
   const [activeModal, setActiveModal] = useState("none");
   const [selectedCard, setSelectedCard] = useState("none");
   const [currentTemperatureUnit, setCurrentTemperatureUnit] = useState("F");
-  const [clothingItems, setClothingItems] = useState([]);
+  const [clothingItem, setClothingItem] = useState([]);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userData, setUserData] = useState({ email: "" });
-  const navigate = useNavigate();
+  const [currentUser, setCurrentUser] = useState(null);
 
-  const handleLogin = () => {
-    setIsLoggedIn(true);
-    setToken();
+  const handleCardClick = (card) => {
+    setActiveModal("preview");
+    setSelectedCard(card);
+  };
+
+  const handleAddClick = (e) => {
+    e.preventDefault();
+    setActiveModal("add-garment");
+  };
+
+  const closeActiveModal = () => {
+    setActiveModal("");
+  };
+
+  const handleRegisterModal = () => {
+    setActiveModal("signup");
+  };
+
+  const handleLoginModal = () => {
+    setActiveModal("login");
+  };
+
+  const handleEditModal = () => {
+    setActiveModal("edit");
   };
 
   const handleLogout = () => {
     setIsLoggedIn(false);
-    removeToken();
+    localStorage.clear();
   };
 
   const handleToggleSwitchChange = () => {
     setCurrentTemperatureUnit(currentTemperatureUnit === "F" ? "C" : "F");
   };
 
-  const openCardClick = (card) => {
-    setActiveModal("preview");
-    setSelectedCard(card);
+  const toggleModal = () => {
+    setActiveModal((prevModal) =>
+      prevModal === "signup" ? "login" : "signup"
+    );
   };
 
-  const openModalClick = () => {
-    setActiveModal("add-garment");
-  };
-
-  const closeModalClick = () => {
-    setActiveModal("none");
-  };
-
-  const handleAddItemModalSubmit = ({ name, imageUrl, weather }) => {
-    if (isLoggedIn) {
-      setClothingItems((prevItems) => [
-        ...prevItems,
-        addItem(name, imageUrl, weather)
-          .then((newItem) => {
-            setClothingItems((prevItems) => [newItem, ...prevItems]);
-            closeModalClick();
-          })
-          .catch(console.error),
-      ]);
-    }
-  };
-
-  const handleDeleteItem = (itemId) => {
-    if (isLoggedIn) {
-      deleteItem(itemId)
-        .then(() => {
-          setClothingItems((prevItems) =>
-            prevItems.filter((item) => item._id !== itemId)
-          );
-          closeModalClick();
-        })
-        .catch(console.error);
-    }
-  };
-
-  const handleCardLike = ({ id, isLiked }) => {
+  function handleCardLike({ id, isLiked }) {
+    console.log("Item ID:", id);
     const token = localStorage.getItem("jwt");
     !isLiked
-      ? api
-          .addCardLike(id, token)
+      ? addCardLike(id, token)
           .then((updatedCard) => {
-            setClothingItems((cards) =>
-              cards.map((item) => (item._id === id ? updatedCard : item))
+            setClothingItem((cards) =>
+              cards.map((item) => (item._id === id ? updatedCard.data : item))
             );
           })
           .catch((err) => console.log(err))
-      : api
-          .removeCardLike(id, token)
+      : removeCardLike(id, token)
           .then((updatedCard) => {
-            setClothingItems((cards) =>
-              cards.map((item) => (item._id === id ? updatedCard : item))
+            setClothingItem((cards) =>
+              cards.map((item) => (item._id === id ? updatedCard.data : item))
             );
           })
           .catch((err) => console.log(err));
+  }
+
+  const navigate = useNavigate();
+
+  const handleAddItemModalSubmit = ({ name, imageUrl, weather }) => {
+    const token = localStorage.getItem("jwt");
+    addItems(name, imageUrl, weather, token)
+      .then((res) => {
+        setClothingItem([res.data, ...clothingItem]);
+        closeActiveModal();
+      })
+      .catch((err) => console.log(err));
   };
 
-  const handleRegistration = ({ email, password, confirmPassword }) => {
-    if (password === confirmPassword) {
-      auth
-        .register(email, password)
-        .then((data) => {
-          if (data.jwt) {
-            setToken(data.jwt);
-            setUserData(data.user);
-            handleLogin();
-            navigate("/login");
-          }
+  const handleDeleteItem = () => {
+    if (selectedCard) {
+      deleteItems(selectedCard._id)
+        .then(() => {
+          setClothingItem(
+            clothingItem.filter((item) => item._id !== selectedCard._id)
+          );
+          closeActiveModal();
         })
-        .catch(console.error);
+        .catch((error) => console.log(error));
     }
+  };
+
+  const handleLogin = (values) => {
+    if (!values) {
+      return;
+    }
+    loginUser(values)
+      .then((data) => {
+        console.log(data);
+        localStorage.setItem("jwt", data.token);
+        return verifyToken(data.token);
+      })
+      .then((currentUser) => {
+        setCurrentUser(currentUser);
+        setIsLoggedIn(true);
+        closeActiveModal();
+        navigate("/profile");
+      })
+      .catch((err) => console.error(err));
+  };
+
+  const handleRegistration = (values) => {
+    registerUser(values)
+      .then((res) => {
+        console.log(res);
+        closeActiveModal();
+        handleLogin({ email: values.email, password: values.password });
+      })
+      .catch((err) => console.error(err));
+  };
+
+  const handleEdit = ({ name, imageUrl }) => {
+    const token = localStorage.getItem("jwt");
+    editUser(name, imageUrl, token)
+      .then(() => {
+        setCurrentUser((prevUser) => ({
+          ...prevUser,
+          name,
+          avatar: imageUrl,
+        }));
+        closeActiveModal();
+      })
+      .catch((err) => console.error(err));
   };
 
   useEffect(() => {
-    const owner = localStorage.getItem("userId");
-    console.log("Current owner:", owner);
-    console.log("Items before filtering:", items);
-    const filteredItems = items.filter((item) => item.owner === owner);
-    console.log("Filtered items:", filteredItems);
-    getWeather(coordinates, APIkey).then((coordinates) => {
-      setWeatherData(filterWeatherData(coordinates));
-    });
-    getItems().then((data) => {
-      setClothingItems(data);
-    });
-    const jwt = getToken();
-
-    if (!jwt) {
-      return;
-    }
-    api
-      .getUserInfo(jwt)
-      .then(({ email }) => {
-        setIsLoggedIn(true);
-        setUserData({ email });
+    getWeather(coordinates, APIkey)
+      .then((data) => {
+        const filteredData = filterWeatherData(data);
+        setWeatherData(filteredData);
       })
       .catch(console.error);
   }, []);
 
+  useEffect(() => {
+    getItems()
+      .then((data) => {
+        setClothingItem(data.data);
+      })
+      .catch(console.error);
+  }, []);
+
+  useEffect(() => {
+    const token = localStorage.getItem("jwt");
+    if (token) {
+      verifyToken(token)
+        .then((user) => {
+          setCurrentUser(user);
+          setIsLoggedIn(true);
+        })
+        .catch((err) => {
+          console.error(err);
+        });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!activeModal) return;
+    const handleEscClose = (e) => {
+      if (e.key === "Escape") {
+        closeActiveModal();
+      }
+    };
+    document.addEventListener("keydown", handleEscClose);
+    return () => {
+      document.removeEventListener("keydown", handleEscClose);
+    };
+  }, [activeModal]);
+
   return (
-    <CurrentTemperatureUnitContext.Provider
-      value={{ currentTemperatureUnit, handleToggleSwitchChange }}
-    >
+    <CurrentUserContext.Provider value={{ currentUser, setCurrentUser }}>
       <div className="page">
-        <div className="page__content">
-          <Header openModalClick={openModalClick} weatherData={weatherData} isLoggedIn={isLoggedIn} />
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <Main
-                  clothingItems={clothingItems}
-                  weatherData={weatherData}
-                  openCardClick={openCardClick}
-                />
-              }
-            ></Route>
-            <Route
-              path="/profile"
-              element={
-                <Profile
-                  openModalClick={openModalClick}
-                  clothingItems={clothingItems}
-                  onCardClick={openCardClick}
-                  element={<ProtectedRoute isLoggedIn={isLoggedIn} />}
-                />
-              }
-            ></Route>
-          </Routes>
-          <Footer />
+        <CurrentTemperatureUnitContext.Provider
+          value={{ currentTemperatureUnit, handleToggleSwitchChange }}
+        >
+          <div className="page__content">
+            <Header
+              handleAddClick={handleAddClick}
+              weatherData={weatherData}
+              onSignUpClick={handleRegisterModal}
+              onLoginClick={handleLoginModal}
+            />
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <Main
+                    weatherData={weatherData}
+                    onCardClick={handleCardClick}
+                    clothingItem={clothingItem}
+                    onCardLike={handleCardLike}
+                  />
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute isLoggedIn={isLoggedIn}>
+                    <Profile
+                      onCardLike={handleCardLike}
+                      onClose={closeActiveModal}
+                      OnEditClick={handleEditModal}
+                      onCardClick={handleCardClick}
+                      handleAddClick={handleAddClick}
+                      clothingItem={clothingItem}
+                      onLogoutClick={handleLogout}
+                    />
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+            <Footer />
+          </div>
           <AddItemModal
             isOpen={activeModal === "add-garment"}
-            closeModalClick={closeModalClick}
+            onClose={closeActiveModal}
             onAddItemModalSubmit={handleAddItemModalSubmit}
-            isLoggedIn={isLoggedIn}
           />
           <ItemModal
-            activeModal={activeModal}
-            selectedCard={selectedCard}
-            closeModalClick={closeModalClick}
+            item={selectedCard}
+            onClose={closeActiveModal}
+            isOpen={activeModal === "preview"}
             handleDeleteItem={handleDeleteItem}
           />
-        </div>
+          <RegisterModal
+            isOpen={activeModal === "signup"}
+            onClose={closeActiveModal}
+            handleRegistration={handleRegistration}
+            onLoginClick={toggleModal}
+          />
+          <LoginModal
+            isOpen={activeModal === "login"}
+            onClose={closeActiveModal}
+            handleLogin={handleLogin}
+            onSignUpClick={toggleModal}
+          />
+          <EditProfileModal
+            isOpen={activeModal === "edit"}
+            onClose={closeActiveModal}
+            handleEdit={handleEdit}
+          />
+        </CurrentTemperatureUnitContext.Provider>
       </div>
-    </CurrentTemperatureUnitContext.Provider>
+    </CurrentUserContext.Provider>
   );
 }
 

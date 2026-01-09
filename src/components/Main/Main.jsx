@@ -4,21 +4,24 @@ import ItemCard from "../ItemCard/ItemCard";
 import { useContext } from "react";
 import CurrentTemperatureUnitContext from "../../contexts/currentTemperatureUnit.jsx";
 
-function Main({ weatherData, openCardClick, clothingItems }) {
-  console.log("weatherData:", weatherData);
-  console.log("weatherData.type:", weatherData.type);
+function Main({ weatherData, onCardClick, clothingItem, onCardLike }) {
   const { currentTemperatureUnit } = useContext(CurrentTemperatureUnitContext);
 
+  if (!weatherData || !weatherData.type) {
+    return <p>Loading weather data...</p>;
+  }
+
+  if (!Array.isArray(clothingItem)) {
+    return <p>Loading clothing items...</p>;
+  }
+
   return (
-    <main className="main">
+    <main>
       <WeatherCard weatherData={weatherData} />
       <section className="cards">
-        <p className="cards__text">
-          Today is{" "}
-          {currentTemperatureUnit === "F"
-            ? weatherData.temp.F
-            : weatherData.temp.C}{" "}
-          &deg; {currentTemperatureUnit}/ you may want to wear:
+         <p className="cards__text">
+          Today is {weatherData.temp[currentTemperatureUnit]}°
+          {currentTemperatureUnit} / You may want to wear:
         </p>
         <ul className="cards__list">
           {Array.isArray(clothingItem) &&

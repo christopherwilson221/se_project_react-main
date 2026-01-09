@@ -1,44 +1,85 @@
-import { getToken } from "./auth.js";
-const baseUrl = "http://localhost:3001/items";
+const baseUrl = "http://localhost:3001";
 
 function checkResponse(res) {
   return res.ok ? res.json() : Promise.reject(`Error: ${res.status}`);
 }
 
-function getItems() {
-  return fetch(baseUrl)
-  .then(checkResponse)
-  .then(items => {
-    const  owner = localStorage.getItem("userId");
-    const filteredItems = items.filter(item => item.owner === owner);
-    return filteredItems;
-  })
+function request(url, options) {
+  return fetch(url, options).then(checkResponse);
 }
 
-function addItem(name, imageUrl, weather) {
-  return fetch(baseUrl, {
-    method: "POST",
+const getItems = () => {
+  return request(`${baseUrl}/items`, {
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      name,
-      imageUrl,
-      weather,
-    }),
-  }).then(checkResponse);
-}
+  })
+};
 
-function deleteItem(id) {
-  if (owner === localStorage.getItem("userId")) {
-    return fetch(`${baseUrl}/${id}`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ id }),
-    }).then(checkResponse);
-  }
-}
+const addItems = ( name, imageUrl, weather, token ) => {
+  return request(`${baseUrl}/items`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ name, imageUrl, weather }),
+  })
+};
 
-export { getItems, addItem, deleteItem, checkResponse };
+const deleteItems = (_id) => {
+  const token = localStorage.getItem("jwt");
+  return request(`${baseUrl}/items/${_id}`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      authorization: `Bearer ${token}`,
+    },
+  })
+};
+
+const addCardLike = (id, token) => {
+  return request(`${baseUrl}/items/${id}/likes`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      authorization: `Bearer ${token}`,
+    },
+  })
+};
+
+const removeCardLike = (id, token) => {
+  return request(`${baseUrl}/items/${id}/likes`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      authorization: `Bearer ${token}`,
+    },
+  })
+};
+
+const editUser = (name, imageUrl, token) => {
+  return request(`${baseUrl}/users/me`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      authorization: `Bearer ${token}`,
+    },
+      body: JSON.stringify({
+        name,
+        avatar: imageUrl,
+      }),
+  })
+};
+
+export {
+  baseUrl,
+  checkResponse,
+  request,
+  editUser, 
+  removeCardLike, 
+  addCardLike,
+  deleteItems, 
+  addItems,
+  getItems
+};
